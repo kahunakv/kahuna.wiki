@@ -1,15 +1,32 @@
-# Kahuna
+# 🦎 Kahuna
 
-<img src="https://github.com/user-attachments/assets/a49cf165-4b65-4d87-821f-67dfc3b153d3" width="200" />
+Kahuna is an open-source solution designed to provide robust coordination for modern 
+distributed systems by integrating three critical functionalities: 
+**distributed locking, a distributed key/value store, and a distributed sequencer**. 
+By ensuring synchronized access to shared resources, efficient data storage and retrieval, 
+and globally ordered event sequencing, Kahuna offers a unified approach 
+to managing distributed workloads. Built on a partitioned architecture coordinated via a **Raft Group**, 
+it delivers **scalability, reliability, and simplicity**, making it an ideal choice for 
+applications requiring strong consistency and high availability.
 
-**Kahuna** is an open-source solution designed to provide robust distributed
-locking for modern distributed systems. It addresses the critical challenge
-of synchronizing access to shared resources across multiple nodes
-or processes, ensuring consistency and preventing race conditions.
-By leveraging a partitioned locking mechanism coordinated via a Raft Group,
-Kahuna combines scalability, reliability and simplicity, making it an ideal choice
-for applications that require coordinated access to databases, files
-or other shared services.
+### **Distributed Locking**
+Kahuna addresses the challenge of synchronizing access to shared resources across multiple 
+nodes or processes, ensuring consistency and preventing race conditions. Its partitioned locking 
+mechanism ensures efficient coordination for databases, files, and other shared services.
+
+### **Distributed Key/Value Store**
+Beyond locking, Kahuna operates as a distributed key/value store, enabling fault-tolerant, 
+high-performance storage and retrieval of structured data. This makes it a powerful tool 
+for managing metadata, caching, and application state in distributed environments.
+
+### **Distributed Sequencer**
+Kahuna also functions as a distributed sequencer, ensuring a globally ordered execution 
+of events or transactions. This capability is essential for use cases such as distributed 
+databases, message queues, and event-driven systems that require precise ordering of 
+operations.
+
+By seamlessly integrating these three functionalities, Kahuna provides a comprehensive 
+foundation for building reliable and scalable distributed applications.
 
 > _Kahuna_ is a Hawaiian word that refers to an expert in any field. Historically,
 it has been used to refer to doctors, surgeons and dentists,
@@ -156,6 +173,28 @@ Example Flow:
 - Kahuna lease expires, and Client B acquires the lock with fencing token #6.
 - Client B writes to the same resource, passing #6.
 - Client A comes back online and tries to write again with fencing token #5, but downstream systems reject it because they've already processed token #6.
+
+---
+
+## Distributed Key/Value Store
+
+A **distributed key/value store** is a type of **database system** designed to store, retrieve, and manage data across multiple nodes in a cluster or distributed environment. It follows a simple **key-value data model**, where **keys** are unique identifiers, and **values** are the associated data objects.
+
+### **Key Characteristics**  
+1. **Scalability** – The system distributes data across multiple machines, allowing it to scale horizontally as demand increases.  
+2. **Fault Tolerance** – By replicating data across multiple nodes, it ensures resilience against failures.  
+3. **High Availability** – Data is accessible even if some nodes go offline, minimizing downtime.  
+4. **Strong Consistency** – Using the consensus protocol called **Raft**
+5. **Low Latency** – Optimized for fast read/write operations, making it ideal for caching, real-time applications, and distributed computing.  
+
+### **Use Cases**  
+- **Configuration Management** – Storing dynamic settings for applications (e.g., feature flags).  
+- **Metadata Storage** – Keeping track of distributed system metadata (e.g., leader election in Raft).  
+- **Session Management** – Storing user sessions across distributed servers.  
+- **Caching** – Speeding up data access by storing frequently used data.  
+- **Distributed Coordination** – Managing distributed locks and leader election.  
+
+In the context of **Kahuna**, its **distributed key/value store** capability allows applications to store and retrieve structured data efficiently, ensuring **strong consistency and high availability** while supporting distributed locking and sequencing.
 
 ---
 
