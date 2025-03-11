@@ -34,22 +34,6 @@ as well as priests, ministers, and sorcerers.
 
 ---
 
-## Table of Contents
-
-- [Overview](#overview)
-- [Distributed Locks](#distributed-locks)
- - [API](#api)
- - [Leases](#leases)
- - [Consistency Levels](#consistency-levels)
-- [Server-Installation](#server-installation)
-- [Client-Installation](#client-installation)
-- [Usage & Examples](#usage--examples)
-- [Client SDK for .NET](#client-sdk-for-net)
-- [Configuration](#configuration)
-- [License](#license)
-
----
-
 ## Overview
 
 In modern distributed systems, it is often necessary to synchronize access to shared resources across multiple nodes or processes. Kahuna provides a robust solution for this problem by implementing distributed locks that ensure resource consistency and prevent race conditions.
@@ -78,12 +62,13 @@ Kahuna exposes a simple API for acquiring and releasing locks. The main function
 #### Lock
 
 ```csharp
-(bool Locked, long FencingToken) TryLock(string resource, string owner, int expiresMs);
+(bool Locked, long FencingToken) TryLock(string resource, string owner, int expiresMs, Consistency consistency);
 ```
 
 - **resource:** The identifier for the resource you want to lock.
 - **owner:** A unique identifier for the lock, usually associated with the client or process requesting the lock.
 - **expiresMs:** The expiration time for the lock in milliseconds.
+- **consistency:** Linearizable (strong) or Ephemeral.
 
 **Returns:**
 - **Locked:** `true` if the lock was successfully acquired.
@@ -194,6 +179,44 @@ A **distributed key/value store** is a type of **database system** designed to s
 - **Distributed Coordination** – Managing distributed locks and leader election.  
 
 In the context of **Kahuna**, its **distributed key/value store** capability allows applications to store and retrieve structured data efficiently, ensuring **strong consistency and high availability** while supporting distributed locking and sequencing.
+
+### API
+
+Kahuna provides an API that allows performing various operations on key/value pairs:
+
+#### Set
+
+This API allows setting or overwriting key/value pairs. The flags modify the API's behavior based on whether the value exists, has a current value, or has a current revision. 
+
+```csharp
+(bool Set, long Revision) TrySet(string key, string value, string? compareValue, long compareRevision, int expiresMs, Flags flags, Consistency consistency);
+```
+
+- **key:** Unique identifier to globally identify the key/value pair
+- **value:** The key's value
+- **expiresMs:** The expiration time for the key in milliseconds.
+- **compareValue:** If specified and used together with Flags.SetIfEqualToValue, it allows changing the value only if the current value matches the specified one. 
+- **compareRevision:** If specified and used together with Flags.SetIfEqualToRevision, it allows changing the value only if the current revision matches the specified one. 
+
+**Returns:**
+- **Set:** `true` if the key's value was modified.
+- **Revision:** A global counter indicating the number of times the key has been modified. 
+
+#### Get
+
+Gets the value of a key alongside its revision. If the key does not exist the special value nil is returned.
+
+```csharp
+(bool Set, long Revision) TrySet(string key, Consistency consistency);
+```
+
+- **key:** Unique identifier to globally identify the key/value pair
+- **value:** The key's value
+- **expiresMs:** The expiration time for the key in milliseconds.
+
+**Returns:**
+- **Set:** `true` if the key's value was modified.
+- **Revision:** A global counter indicating the number of times the key has been modified. 
 
 ---
 
