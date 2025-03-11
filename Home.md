@@ -443,11 +443,11 @@ public async Task TryChooseLeader(KahunaClient client, string groupId)
         
         if (fencingToken != acquireFencingToken)
         {
-            Console.WriteLine("Lock fencing token changed!");
+            Console.WriteLine("Lock fencing token changed! Someone else took the lock");
             break;
         }
 
-        // extend the lock every 5 seconds
+        // wait 5 seconds to extend the lock
         await Task.Delay(5000);
     }
 }
