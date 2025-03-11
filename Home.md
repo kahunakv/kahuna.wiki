@@ -78,7 +78,7 @@ Kahuna exposes a simple API for acquiring and releasing locks. The main function
 #### Lock
 
 ```csharp
-(bool Locked, bool Errored) TryLock(string resource, string owner, int expiresMs);
+(bool Locked, long FencingToken) TryLock(string resource, string owner, int expiresMs);
 ```
 
 - **resource:** The identifier for the resource you want to lock.
@@ -87,25 +87,24 @@ Kahuna exposes a simple API for acquiring and releasing locks. The main function
 
 **Returns:**
 - **Locked:** `true` if the lock was successfully acquired.
-- **Errored:** `true` if an error occurred during the locking process.
+- **FencingToken:** A global counter indicating the number of times the lock has been acquired. 
 
 #### Unlock
 
 ```csharp
-(bool Locked, bool Errored) Unlock(string resource, string owner);
+(bool Unlocked) Unlock(string resource, string owner);
 ```
 
 - **resource:** The identifier for the resource to unlock.
-- **owner:** The unique identifier for the lock previously used to acquire the lock.
+- **owner:** The unique identifier for the lock previously used to acquire the lock. 
 
 **Returns:**
-- **Locked:** `false` if the resource was successfully unlocked.
-- **Errored:** `true` if an error occurred during the unlock process.
+- **Unlocked:** `false` if the resource was successfully unlocked.
 
 #### Extend
 
 ```csharp
-(bool Extended, bool Errored) Extend(string resource, string owner, int expiresMs);
+(bool Extended, long FencingToken) Extend(string resource, string owner, int expiresMs);
 ```
 
 - **resource:** The identifier for the resource you want to extend.
@@ -114,7 +113,7 @@ Kahuna exposes a simple API for acquiring and releasing locks. The main function
 
 **Returns:**
 - **Extended:** `true` if the lock was successfully extended.
-- **Errored:** `true` if an error occurred during the locking process.
+- **FencingToken:** A global counter indicating the number of times the lock has been acquired. 
 
 ---
 
