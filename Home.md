@@ -14,16 +14,22 @@ Kahuna addresses the challenge of synchronizing access to shared resources acros
 nodes or processes, ensuring consistency and preventing race conditions. Its partitioned locking 
 mechanism ensures efficient coordination for databases, files, and other shared services.
 
+[See More](#distributed-locks)
+
 ### **Distributed Key/Value Store**
 Beyond locking, Kahuna operates as a distributed key/value store, enabling fault-tolerant, 
 high-performance storage and retrieval of structured data. This makes it a powerful tool 
 for managing metadata, caching, and application state in distributed environments.
+
+[See More](#distributed-keyvalue-store-1)
 
 ### **Distributed Sequencer**
 Kahuna also functions as a distributed sequencer, ensuring a globally ordered execution 
 of events or transactions. This capability is essential for use cases such as distributed 
 databases, message queues, and event-driven systems that require precise ordering of 
 operations.
+
+[See More](#whats-a-distributed-sequencer)
 
 By seamlessly integrating these three functionalities, Kahuna provides a comprehensive 
 foundation for building reliable and scalable distributed applications.
@@ -34,17 +40,6 @@ as well as priests, ministers, and sorcerers.
 
 ---
 
-## Overview
-
-In modern distributed systems, it is often necessary to synchronize access to shared resources across multiple nodes or processes. Kahuna provides a robust solution for this problem by implementing distributed locks that ensure resource consistency and prevent race conditions.
-
-By partitioning locks among nodes controlled by a Raft Group, Kahuna offers:
-
-- **Reliability:** Raft consensus ensures that partition data remains consistent even in the face of network failures.
-- **Simplicity:** A straightforward API based on leases makes it easy to integrate distributed locking into your applications.
-
----
-
 ## Distributed Locks
 
 A distributed lock is a mechanism that ensures that a specific resource is accessed by only one node or process at a time in a distributed environment. This is crucial when:
@@ -52,6 +47,12 @@ A distributed lock is a mechanism that ensures that a specific resource is acces
 - **Preventing race conditions:** Ensuring that multiple processes do not modify shared resources simultaneously.
 - **Coordinating tasks:** Managing access to shared databases, files, or services across different nodes.
 - **Maintaining data consistency:** Guaranteeing that concurrent operations do not result in inconsistent states.
+
+By partitioning locks among nodes controlled by Raft Groups, Kahuna offers:
+
+- **Consistency:** Data is replicated to 
+- **Reliability:** Raft consensus ensures that partition data remains consistent even in the face of network failures.
+- **Simplicity:** A straightforward API based on leases makes it easy to integrate distributed locking into your applications.
 
 ---
 
@@ -180,45 +181,113 @@ A **distributed key/value store** is a type of **database system** designed to s
 
 In the context of **Kahuna**, its **distributed key/value store** capability allows applications to store and retrieve structured data efficiently, ensuring **strong consistency and high availability** while supporting distributed locking and sequencing.
 
+### Revisions
+
+In Kahuna, a revision is a monotonic, ever-increasing number that represents the global order of modifications in the key-value store. Every time a change (write, delete, or transaction) occurs in Kahuna, the revision number increases, ensuring strong consistency and strict ordering of operations.
+
 ### API
 
-Kahuna provides an API that allows performing various operations on key/value pairs:
+Kahuna provides an API for performing various operations on key/value pairs.
 
 #### Set
 
-This API allows setting or overwriting key/value pairs. The flags modify the API's behavior based on whether the value exists, has a current value, or has a current revision. 
+Sets or overwrites key/value pairs. The behavior of the API is modified based on the provided flags, which determine whether the operation occurs depending on the key's existence, current value, or current revision.
 
 ```csharp
-(bool Set, long Revision) TrySet(string key, string value, string? compareValue, long compareRevision, int expiresMs, Flags flags, Consistency consistency);
+(bool Set, long Revision) TrySet(string key, byte[] value, Flags flags, Consistency consistency);
 ```
 
-- **key:** Unique identifier to globally identify the key/value pair
-- **value:** The key's value
-- **expiresMs:** The expiration time for the key in milliseconds.
-- **compareValue:** If specified and used together with Flags.SetIfEqualToValue, it allows changing the value only if the current value matches the specified one. 
-- **compareRevision:** If specified and used together with Flags.SetIfEqualToRevision, it allows changing the value only if the current revision matches the specified one. 
+- **key:** A unique identifier for the key/value pair.
+- **value:** The data object associated with the key.
+- **expiresMs:** The expiration time of the key in milliseconds.
+- **flags:**
+  - If `Flags.SetIfExists` is specified, the value is set only if the key already exists.
+  - If `Flags.SetIfNotExists` is specified, the value is set only if the key does not exist.
+- **consistency:** Defines whether the key is **Ephemeral** or **Strongly Consistent**.
 
 **Returns:**
 - **Set:** `true` if the key's value was modified.
-- **Revision:** A global counter indicating the number of times the key has been modified. 
+- **Revision:** A global counter indicating how many times the key has been modified.
+
+#### Compare-Value-And-Set (CVAS)
+
+Sets or overwrites key/value pairs, but only if the current value matches a specified comparison value.
+
+```csharp
+(bool Set, long Revision) TryCompareValueAndSet(string key, byte[] value, byte[] compareValue, Consistency consistency);
+```
+
+- **key:** A unique identifier for the key/value pair.
+- **value:** The data object associated with the key.
+- **compareValue:** If specified with `Flags.SetIfEqualToValue`, the value is changed only if the current value matches the provided one.
+- **expiresMs:** The expiration time of the key in milliseconds.
+- **consistency:** Defines whether the key is **Ephemeral** or **Strongly Consistent**.
+
+**Returns:**
+- **Set:** `true` if the key's value was modified.
+- **Revision:** A global counter indicating how many times the key has been modified.
+
+#### Compare-Revision-And-Set (CRAS)
+
+Sets or overwrites key/value pairs, but only if the current revision matches a specified comparison revision.
+
+```csharp
+(bool Set, long Revision) TryCompareRevisionAndSet(string key, byte[] value, long compareRevision, Consistency consistency);
+```
+
+- **key:** A unique identifier for the key/value pair.
+- **value:** The data object associated with the key.
+- **compareRevision:** If specified with `Flags.SetIfEqualToRevision`, the value is changed only if the current revision matches the provided one.
+- **expiresMs:** The expiration time of the key in milliseconds.
+- **consistency:** Defines whether the key is **Ephemeral** or **Strongly Consistent**.
+
+**Returns:**
+- **Set:** `true` if the key's value was modified.
+- **Revision:** A global counter indicating how many times the key has been modified.
 
 #### Get
 
-Gets the value of a key alongside its revision. If the key does not exist the special value nil is returned.
+Retrieves the value of a key along with its revision. If the key does not exist, the special value `nil` is returned.
 
 ```csharp
-(bool Set, long Revision) TrySet(string key, Consistency consistency);
+(bool Found, byte[] Value, long Revision) TryGet(string key);
 ```
 
-- **key:** Unique identifier to globally identify the key/value pair
-- **value:** The key's value
-- **expiresMs:** The expiration time for the key in milliseconds.
+- **key:** A unique identifier for the key/value pair.
 
 **Returns:**
-- **Set:** `true` if the key's value was modified.
-- **Revision:** A global counter indicating the number of times the key has been modified. 
+- **Found:** `true` if the key exists.
+- **Value:** The value associated with the key.
+- **Revision:** A global counter indicating how many times the key has been modified.
+
+#### Delete
+
+Deletes a key and its associated value.
+
+```csharp
+(bool Deleted, long Revision) TryDelete(string key);
+```
+
+- **key:** A unique identifier for the key/value pair.
+- **expiresMs:** The expiration time of the key in milliseconds.
+
+**Returns:**
+- **Deleted:** `true` if the key/value pair was deleted.
+- **Revision:** The global counter indicating how many times the key was modified at the time of deletion. Deleting a key does **not** increment the revision counter.
 
 ---
+
+### What's a Distributed Sequencer?
+
+Kahuna's distributed sequencer enables clients to generate unique, sequential numbers. By connecting to the Kahuna cluster, clients can request sequences from either a single range or a pool of allowed ranges, ensuring flexibility in how numbers are allocated.
+
+**Key Features:**
+
+- **Strong Consistency & Durability:** Built with a focus on reliability, every generated sequence maintains strong consistency and durability. This guarantees that even in distributed environments, no sequence is ever duplicated or lost.
+- **Efficient Load Distribution:** Leveraging Raft Groups, the system assigns sequences to different nodes. This strategy not only maximizes compute power across the cluster but also enhances performance and fault tolerance.
+- **Seamless Integration:** The distributed sequencer is designed to be easily integrated into various applications, making it an ideal solution for systems requiring reliable, high-volume sequence generation.
+
+In summary, this tool is a powerful asset for developers who need a highly available, fault-tolerant, and consistent sequence generation mechanism in a distributed architecture.
 
 ## Consistency Levels
 
@@ -236,7 +305,7 @@ Kahuna provides different consistency levels to meet the requirements of various
 You can build and run the Kahuna server using the following steps (it requires .NET 9.0 installed):
 
 ```bash
-git clone https://github.com/andresgutierrez/kahuna
+git clone https://github.com/kahunakv/kahuna
 cd kahuna
 export ASPNETCORE_URLS='http://*:2070'
 dotnet run --project Kahuna.Server
@@ -247,7 +316,7 @@ dotnet run --project Kahuna.Server
 Alternatively, you can run the Kahuna server in a local Docker container:
 
 ```bash
-git clone https://github.com/andresgutierrez/kahuna
+git clone https://github.com/kahunakv/kahuna
 cd kahuna
 docker build -f Dockerfile -t kahuna .
 docker run -e ASPNETCORE_URLS='http://*:2070' -p 2070:2070 kahuna
@@ -258,7 +327,7 @@ docker run -e ASPNETCORE_URLS='http://*:2070' -p 2070:2070 kahuna
 To run a local cluster of Kahuna servers using Docker Compose:
 
 ```bash
-git clone https://github.com/andresgutierrez/kahuna
+git clone https://github.com/kahunakv/kahuna
 cd kahuna
 docker build -f Dockerfile -t kahuna .
 docker compose up
@@ -539,7 +608,7 @@ public async Task UpdateBalance(KahunaClient client, string userId)
 You can build and run the Kahuna server using the following steps (it requires .NET 9.0 installed):
 
 ```bash
-git clone https://github.com/andresgutierrez/kahuna
+git clone https://github.com/kahunakv/kahuna
 cd kahuna
 export ASPNETCORE_URLS='http://*:2070'
 dotnet run --project Kahuna.Server
@@ -550,7 +619,7 @@ dotnet run --project Kahuna.Server
 Alternatively, you can run the Kahuna server in a local Docker container:
 
 ```bash
-git clone https://github.com/andresgutierrez/kahuna
+git clone https://github.com/kahunakv/kahuna
 cd kahuna
 docker build -f Dockerfile -t kahuna .
 docker run -e ASPNETCORE_URLS='http://*:2070' -p 2070:2070 kahuna
@@ -561,7 +630,7 @@ docker run -e ASPNETCORE_URLS='http://*:2070' -p 2070:2070 kahuna
 To run a local cluster of Kahuna servers using Docker Compose:
 
 ```bash
-git clone https://github.com/andresgutierrez/kahuna
+git clone https://github.com/kahunakv/kahuna
 cd kahuna
 docker build -f Dockerfile -t kahuna .
 docker compose up
@@ -831,7 +900,7 @@ public async Task UpdateBalance(KahunaClient client, string userId)
 
 ## Client SDK for .NET
 
-Kahuna also provides a client tailored for .NET developers. This SDK simplifies the integration of distributed locking into your .NET applications by abstracting much of the underlying complexity. Documentation and samples for the client SDK can be found in the `docs/` folder or on our [GitHub repository](https://github.com/andresgutierrez/kahuna).
+Kahuna also provides a client tailored for .NET developers. This SDK simplifies the integration of distributed locking into your .NET applications by abstracting much of the underlying complexity. Documentation and samples for the client SDK can be found in the `docs/` folder or on our [GitHub repository](https://github.com/kahunakv/kahuna).
 
 ---
 
@@ -858,7 +927,6 @@ Kahuna also provides a client tailored for .NET developers. This SDK simplifies 
 | `--locks-workers`                                   | Number of ephemeral/consistent workers dedicated to lock management                             | 0               |
 | `--persistence-workers`                             | Number of workers dedicated to persistence operations                                           | 0               |
 | `--background-writer-workers`                       | Number of workers dedicated to background writing operations                                    | 0               |
-
 
 ---
 
