@@ -9,6 +9,11 @@ to managing distributed workloads. Built on a partitioned architecture coordinat
 it delivers **scalability, reliability, and simplicity**, making it an ideal choice for 
 applications requiring strong consistency and high availability.
 
+By seamlessly integrating these three functionalities, Kahuna provides a comprehensive 
+foundation for building reliable and scalable distributed applications.
+
+> _Kahuna_ is a Hawaiian word that refers to an expert in any field. Historically, it has been used to refer to doctors, surgeons and dentists, as well as priests, ministers, and sorcerers.
+
 ### **Distributed Locking**
 Kahuna addresses the challenge of synchronizing access to shared resources across multiple 
 nodes or processes, ensuring consistency and preventing race conditions. Its partitioned locking 
@@ -31,13 +36,6 @@ operations.
 
 [See More](#whats-a-distributed-sequencer)
 
-By seamlessly integrating these three functionalities, Kahuna provides a comprehensive 
-foundation for building reliable and scalable distributed applications.
-
-> _Kahuna_ is a Hawaiian word that refers to an expert in any field. Historically,
-it has been used to refer to doctors, surgeons and dentists,
-as well as priests, ministers, and sorcerers.
-
 ---
 
 ## Distributed Locks
@@ -53,8 +51,6 @@ By partitioning locks among nodes controlled by Raft Groups, Kahuna offers:
 - **Consistency:** Data is replicated to 
 - **Reliability:** Raft consensus ensures that partition data remains consistent even in the face of network failures.
 - **Simplicity:** A straightforward API based on leases makes it easy to integrate distributed locking into your applications.
-
----
 
 ### API
 
@@ -100,8 +96,6 @@ Kahuna exposes a simple API for acquiring and releasing locks. The main function
 **Returns:**
 - **Extended:** `true` if the lock was successfully extended.
 - **FencingToken:** A global counter indicating the number of times the lock has been acquired. 
-
----
 
 ### Leases
 
@@ -183,7 +177,29 @@ In the context of **Kahuna**, its **distributed key/value store** capability all
 
 ### Revisions
 
-In Kahuna, a revision is a monotonic, ever-increasing number that represents the global order of modifications in the key-value store. Every time a change (write, delete, or transaction) occurs in Kahuna, the revision number increases, ensuring strong consistency and strict ordering of operations.
+In Kahuna, a revision is a monotonic, ever-increasing number that represents the global order of modifications in the key-value store. Every time a change (write, delete, or transaction) occurs in Kahuna, the revision number increases, ensuring strong consistency and strict ordering of operations. Each revision is a 64-bit cluster-wide counter.
+
+### Compare-And-Swap (CAS)
+
+A Compare-And-Swap (CAS) operation is critical in a distributed key-value store like Kahuna because it ensures atomic updates and prevents race conditions in environments where multiple clients may try to modify the same key simultaneously. CAS is an atomic operation that:
+
+ - Compares a key’s current value (or version) against an expected value.
+ - Only updates the key if the current value matches the expected value.
+ - Fails safely if another process modified the key in the meantime.
+
+| **Use Case** | **How CAS Helps** |
+|-------------|------------------|
+| **Leader Election** | Ensures only **one node** becomes leader. |
+| **Distributed Locks** | Prevents multiple nodes from acquiring the same lock. |
+| **Configuration Updates** | Prevents conflicting writes to shared config values. |
+| **Rate Limiting** | Ensures atomic updates to request counters. |
+| **Concurrent Transactions** | Avoids lost updates when multiple clients modify the same key. |
+
+**Ensures atomic updates** in distributed stores.  
+**Prevents race conditions** when multiple clients write to the same key.  
+**Guarantees strong consistency** by checking versioning before updating.  
+**Used in leader election, distributed locks, and state coordination.**  
+**Prevents lost updates** and ensures correct data modifications.
 
 ### API
 
@@ -289,6 +305,8 @@ Kahuna's distributed sequencer enables clients to generate unique, sequential nu
 
 In summary, this tool is a powerful asset for developers who need a highly available, fault-tolerant, and consistent sequence generation mechanism in a distributed architecture.
 
+---
+
 ## Consistency Levels
 
 Kahuna provides different consistency levels to meet the requirements of various applications:
@@ -297,6 +315,8 @@ Kahuna provides different consistency levels to meet the requirements of various
 |------------------------|--------------------------------------------------------|-----------------------------------------------------|-------------------------|-------------------------------------------------------------------------|------------------------------------------------------------------|
 | Strong Consistency    | Raft consensus replicates across all nodes             | Raft consensus ensures consistency                 | Persisted across nodes  | Locks with long-duration TTLs, where failures cause serious issues      | Critical – ensures state consistency across all nodes            |
 | Ephemeral Consistency | Lock state kept in memory, not replicated              | Leaders manage lock state, Raft handles re-election | Only in leader memory  | Locks with short-duration TTLs (<10 sec), where failure recovery is quick | Minimal – recovery from persistence adds little value            |
+
+---
 
 ## Server Installation
 
@@ -340,13 +360,13 @@ docker compose up
 Kahuna Client for .NET is available as a NuGet package. You can install it via the .NET CLI:
 
 ```bash
-dotnet add package Kahuna.Client --version 0.0.3
+dotnet add package Kahuna.Client --version 0.0.4
 ```
 
 Or via the NuGet Package Manager:
 
 ```powershell
-Install-Package Kahuna.Client -Version 0.0.3
+Install-Package Kahuna.Client -Version 0.0.4
 ```
 
 ---
